@@ -1,0 +1,161 @@
+{
+  "name": "Multi-Agent Business Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"topic\": \"AI agents for business process automation\", \"csv_path\": \"data/sample_sales.csv\", \"recipient\": \"manager@example.com\"}",
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "name": "Run Agents",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "name": "Completed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "result",
+              "value": "Report and email created",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "report_path",
+              "value": "={{ $json.report_path }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Success",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "result",
+              "value": "Data quality problem, escalation email created",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "clean_ratio",
+              "value": "={{ $json.clean_ratio }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "name": "Escalated",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Agents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Agents": {
+      "main": [
+        [
+          {
+            "node": "Completed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Completed?": {
+      "main": [
+        [
+          {
+            "node": "Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
